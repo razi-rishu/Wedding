@@ -6,11 +6,12 @@ import { EASE_OUT } from "@/components/motion/easing";
 import { Monogram } from "@/components/invitation/Monogram";
 
 const FLAP_EASE: [number, number, number, number] = [0.6, 0, 0.3, 1];
-const SLIDE_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
 const IVORY_PAPER =
   "linear-gradient(155deg, #fdfaf4 0%, #f6efe2 55%, #efe6d5 100%)";
 const CARD_PAPER = "linear-gradient(160deg, #fffdf8, #f4ecdd)";
+const CARD_SHADOW_REST = "0 8px 18px -8px rgba(74,57,32,0.32)";
+const CARD_SHADOW_OUT = "0 22px 44px -14px rgba(74,57,32,0.45)";
 const GOLD_SEAL =
   "radial-gradient(circle at 36% 30%, #ecdaa8 0%, #c8ab63 52%, #a2823f 100%)";
 
@@ -36,6 +37,7 @@ export function EnvelopeExperience({
   const [opened, setOpened] = useState(false);
   const [flapBehind, setFlapBehind] = useState(false);
   const [readyToExpand, setReadyToExpand] = useState(false);
+  const [revealing, setRevealing] = useState(false);
 
   function handleOpen() {
     if (opened) return;
@@ -45,8 +47,14 @@ export function EnvelopeExperience({
       window.setTimeout(() => setReadyToExpand(true), 500);
     } else {
       window.setTimeout(() => setFlapBehind(true), 1400);
-      window.setTimeout(() => setReadyToExpand(true), 3300);
+      window.setTimeout(() => setReadyToExpand(true), 2600);
     }
+  }
+
+  function handleReveal() {
+    if (!readyToExpand || revealing) return;
+    setRevealing(true);
+    window.setTimeout(() => onOpenInvitation?.(), reduceMotion ? 150 : 600);
   }
 
   return (
@@ -81,33 +89,52 @@ export function EnvelopeExperience({
             aria-hidden="true"
           />
 
-          {/* the invitation card — gold frame, corner flourishes, gold greeting;
-              slides up out of the pocket */}
-          <motion.div
-            className="absolute inset-x-[15%] top-[9%] bottom-[9%] z-10 overflow-hidden rounded-md"
-            style={{
-              background: CARD_PAPER,
-              boxShadow: "0 8px 18px -8px rgba(74,57,32,0.32)",
-            }}
-            aria-hidden="true"
+          {/* the invitation teaser card — auto-slides up, then tap to reveal */}
+          <motion.button
+            type="button"
+            onClick={handleReveal}
+            disabled={!readyToExpand || revealing}
+            aria-label="Open the invitation"
+            className="absolute inset-x-[11%] top-[6%] bottom-[6%] z-10 cursor-pointer overflow-hidden rounded-md border-0 p-0 text-center focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-canvas focus-visible:outline-none disabled:cursor-default"
+            style={{ background: CARD_PAPER }}
             initial={false}
-            animate={{ y: opened ? "-42%" : "0%" }}
-            transition={{
-              duration: reduceMotion ? 0 : 1.5,
-              ease: SLIDE_EASE,
-              delay: reduceMotion ? 0 : 1.7,
+            animate={{
+              y: revealing ? "-125%" : opened ? "-60%" : "0%",
+              scale: revealing ? 1.02 : 1,
+              boxShadow: opened ? CARD_SHADOW_OUT : CARD_SHADOW_REST,
             }}
+            transition={
+              reduceMotion
+                ? { duration: revealing ? 0.2 : 0 }
+                : {
+                    type: "spring",
+                    visualDuration: 0.85,
+                    bounce: 0.18,
+                    delay: opened && !revealing ? 1.7 : 0,
+                  }
+            }
+            whileHover={
+              readyToExpand && !revealing ? { scale: 1.015 } : undefined
+            }
+            whileTap={readyToExpand && !revealing ? { scale: 0.99 } : undefined}
           >
-            <div className="absolute inset-[7px] rounded-sm border border-gold/50" />
-            <CardCorner className="absolute top-[7px] left-[7px] w-5 text-gold/80" />
-            <CardCorner className="absolute top-[7px] right-[7px] w-5 -scale-x-100 text-gold/80" />
-            <div className="absolute inset-x-0 top-[10%] flex flex-col items-center px-5">
-              <p className="text-center font-serif text-lg text-[#96742f] sm:text-xl">
+            <span className="pointer-events-none absolute inset-[7px] rounded-sm border border-gold/50" />
+            <CardCorner className="pointer-events-none absolute top-[7px] left-[7px] w-5 text-gold/80" />
+            <CardCorner className="pointer-events-none absolute top-[7px] right-[7px] w-5 -scale-x-100 text-gold/80" />
+            <span className="pointer-events-none absolute inset-x-0 top-[6%] flex flex-col items-center px-6">
+              <span className="font-serif text-[0.95rem] text-[#96742f] sm:text-lg">
                 You are cordially invited
-              </p>
-              <span className="mt-2 h-px w-12 bg-gold/60" />
-            </div>
-          </motion.div>
+              </span>
+              <span className="my-1.5 h-px w-14 bg-gold/60" />
+              <span className="max-w-[15rem] text-[0.68rem] leading-[1.35] text-muted sm:text-[0.8rem]">
+                Together with our families, we invite you to celebrate our
+                wedding ceremony.
+              </span>
+              <span className="mt-2 text-[0.6rem] font-medium tracking-[0.2em] text-[#96742f] uppercase sm:text-[0.68rem]">
+                Tap to open
+              </span>
+            </span>
+          </motion.button>
 
           {/* envelope front — a solid panel; nothing shows through when closed */}
           <div
@@ -279,15 +306,6 @@ export function EnvelopeExperience({
         </div>
       </motion.div>
 
-      {readyToExpand && onOpenInvitation ? (
-        <button
-          type="button"
-          onClick={onOpenInvitation}
-          aria-label="Tap to reveal the full invitation"
-          className="absolute inset-0 z-50 cursor-pointer focus-visible:ring-2 focus-visible:ring-gold focus-visible:outline-none focus-visible:ring-inset"
-        />
-      ) : null}
-
       <motion.p
         className="mt-10 text-sm tracking-wide text-muted"
         initial={{ opacity: 0 }}
@@ -299,7 +317,7 @@ export function EnvelopeExperience({
         }}
         aria-hidden={opened && !readyToExpand}
       >
-        {readyToExpand ? "Tap the invitation to reveal" : "Tap the ribbon"}
+        {readyToExpand ? "Tap the card to open" : "Tap the ribbon"}
       </motion.p>
     </motion.div>
   );
