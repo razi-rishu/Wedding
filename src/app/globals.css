@@ -3,6 +3,18 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+
+  /* EverAfter design tokens — light (premium, warm, editorial) */
+  --canvas: #faf6f0; /* warm ivory page surface */
+  --surface: #ffffff; /* card / raised surface */
+  --ink: #211b1a; /* primary text */
+  --muted: #756a64; /* secondary text */
+  --border: #e9ded3; /* hairlines & dividers */
+  --brand: #1f6b50; /* deep emerald — primary accent */
+  --brand-foreground: #ffffff; /* text on brand surfaces */
+  --wash: #e9f0ea; /* neutral ivory/emerald tint — subtle fills & hovers */
+  --sage: #8a9a7b; /* secondary accent */
+  --gold: #c2a35b; /* metallic accent */
 }
 
 @theme inline {
@@ -10,17 +22,46 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-serif: var(--font-cormorant);
+
+  /* EverAfter semantic colors — generate bg, text, and border utilities */
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-wash: var(--wash);
+  --color-sage: var(--sage);
+  --color-gold: var(--gold);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     --background: #0a0a0a;
     --foreground: #ededed;
+
+    /* EverAfter design tokens — dark */
+    --canvas: #14110f;
+    --surface: #1b1714;
+    --ink: #f3ece4;
+    --muted: #a89d95;
+    --border: #2c2622;
+    --brand: #4caf8a;
+    --brand-foreground: #1b1714;
+    --wash: #1e2a23;
+    --sage: #9fae90;
+    --gold: #d4b873;
   }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+::selection {
+  background-color: color-mix(in srgb, var(--brand) 22%, transparent);
 }
