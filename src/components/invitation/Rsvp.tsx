@@ -5,11 +5,12 @@ import { Reveal } from "@/components/motion";
 import { Button } from "@/components/ui";
 import { wedding } from "@/config/wedding";
 import { trackRSVP, type RsvpStatus } from "@/lib/analytics";
+import { cn } from "@/lib/utils/cn";
 
-const OPTIONS: { label: string; value: RsvpStatus }[] = [
-  { label: "Will Attend", value: "yes" },
-  { label: "Maybe", value: "maybe" },
-  { label: "Unable to Attend", value: "no" },
+const OPTIONS: { label: string; value: RsvpStatus; accent: string }[] = [
+  { label: "Will Attend", value: "yes", accent: "#1f6b50" },
+  { label: "Maybe", value: "maybe", accent: "#c2a35b" },
+  { label: "Unable to Attend", value: "no", accent: "#9a8b78" },
 ];
 
 const STATUS_LABEL: Record<RsvpStatus, string> = {
@@ -131,19 +132,47 @@ export function Rsvp() {
                 <span className="mb-2 block text-sm text-muted">
                   Will you attend?
                 </span>
-                <div className="flex flex-col gap-2">
-                  {OPTIONS.map((option) => (
-                    <Button
-                      key={option.value}
-                      type="button"
-                      variant={status === option.value ? "primary" : "outline"}
-                      onClick={() => setStatus(option.value)}
-                      aria-pressed={status === option.value}
-                      className="w-full transition active:scale-[0.98]"
-                    >
-                      {option.label}
-                    </Button>
-                  ))}
+                <div className="flex flex-col gap-2.5">
+                  {OPTIONS.map((option) => {
+                    const selected = status === option.value;
+                    return (
+                      <button
+                        key={option.value}
+                        type="button"
+                        onClick={() => setStatus(option.value)}
+                        aria-pressed={selected}
+                        className={cn(
+                          "flex w-full items-center gap-3 rounded-xl border px-4 py-3 text-left text-ink transition active:scale-[0.98]",
+                          selected
+                            ? "shadow-sm"
+                            : "border-border bg-surface hover:bg-wash/60",
+                        )}
+                        style={
+                          selected
+                            ? {
+                                borderColor: option.accent,
+                                backgroundColor: `${option.accent}14`,
+                              }
+                            : undefined
+                        }
+                      >
+                        <span
+                          className="size-2.5 shrink-0 rounded-full"
+                          style={{ backgroundColor: option.accent }}
+                          aria-hidden="true"
+                        />
+                        <span className={selected ? "font-medium" : undefined}>
+                          {option.label}
+                        </span>
+                        {selected ? (
+                          <CheckIcon
+                            className="ml-auto size-5"
+                            style={{ color: option.accent }}
+                          />
+                        ) : null}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -209,5 +238,29 @@ export function Rsvp() {
         )}
       </Reveal>
     </section>
+  );
+}
+
+function CheckIcon({
+  className,
+  style,
+}: {
+  className?: string;
+  style?: React.CSSProperties;
+}) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      style={style}
+      aria-hidden="true"
+    >
+      <path d="M20 6 9 17l-5-5" />
+    </svg>
   );
 }

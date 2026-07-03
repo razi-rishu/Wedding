@@ -112,8 +112,9 @@ export function InvitationCard() {
         </motion.div>
       </div>
 
-      <div className="absolute inset-x-0 bottom-8 flex justify-center">
+      <div className="absolute inset-x-0 bottom-7 flex justify-center">
         <motion.div
+          className="flex flex-col items-center gap-2"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{
@@ -122,18 +123,29 @@ export function InvitationCard() {
             delay: reduceMotion ? 0.4 : 1.4,
           }}
         >
-          <motion.div
-            className="text-muted"
-            aria-hidden="true"
-            animate={reduceMotion ? undefined : { y: [0, 8, 0] }}
+          <motion.span
+            className="text-[0.6rem] font-medium tracking-[0.25em] text-[#96742f] uppercase"
+            animate={reduceMotion ? undefined : { opacity: [0.45, 1, 0.45] }}
             transition={
               reduceMotion
                 ? undefined
-                : { duration: 1.6, ease: "easeInOut", repeat: Infinity }
+                : { duration: 2.2, ease: "easeInOut", repeat: Infinity }
+            }
+          >
+            Scroll to explore
+          </motion.span>
+          <motion.span
+            className="flex size-10 items-center justify-center rounded-full border border-gold/50 text-gold"
+            aria-hidden="true"
+            animate={reduceMotion ? undefined : { y: [0, 6, 0] }}
+            transition={
+              reduceMotion
+                ? undefined
+                : { duration: 1.5, ease: "easeInOut", repeat: Infinity }
             }
           >
             <ChevronDownIcon />
-          </motion.div>
+          </motion.span>
         </motion.div>
       </div>
     </motion.main>
