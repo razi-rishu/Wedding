@@ -13,7 +13,7 @@ DotLottie.setWasmUrl(
 
 // The animation loops open→closed; freeze it here so it stays open with the
 // letter out, and overlay the invitation message on that letter.
-const OPEN_FRAME = 90;
+const OPEN_FRAME = 77;
 
 type Props = {
   /** Called when the guest taps the opened envelope to reveal the invitation. */
@@ -111,7 +111,7 @@ export function EnvelopeLottie({ onOpenInvitation }: Props) {
           {stage === "ready" ? (
             <motion.div
               key="msg"
-              className="pointer-events-none absolute inset-x-0 top-[28%] flex flex-col items-center px-12 text-center"
+              className="pointer-events-none absolute inset-x-0 top-[40%] flex flex-col items-center px-6 text-center"
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, ease: EASE_OUT, delay: 0.15 }}
@@ -120,7 +120,7 @@ export function EnvelopeLottie({ onOpenInvitation }: Props) {
                 You are cordially invited
               </p>
               <span className="my-2 h-px w-12 bg-gold/60" aria-hidden="true" />
-              <p className="max-w-[14rem] text-[0.72rem] leading-snug text-ink/80 sm:text-sm">
+              <p className="max-w-[12rem] text-[0.7rem] leading-snug text-ink/80 sm:text-[0.82rem]">
                 Together with our families, we invite you to celebrate our
                 wedding ceremony.
               </p>
