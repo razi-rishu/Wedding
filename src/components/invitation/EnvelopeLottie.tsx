@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Lottie, { type LottieRefCurrentProps } from "lottie-react";
+import { DotLottie } from "@lottiefiles/dotlottie-web";
 import { motion, useReducedMotion } from "motion/react";
 import { EASE_OUT } from "@/components/motion/easing";
 import { wedding } from "@/config/wedding";
@@ -14,38 +14,65 @@ type Props = {
 type Stage = "closed" | "opening" | "ready";
 
 /**
- * Lottie-driven envelope. Loads the animation from `wedding.envelopeLottie`
- * (a URL or a /public path); the first tap plays it, a second tap opens the full
- * invitation. Falls back gracefully if the file can't load, and honours
- * prefers-reduced-motion by jumping straight to the opened frame. This is a swap
- * for the CSS envelope — the reveal, RSVP, and analytics are untouched.
+ * dotLottie-driven envelope. Renders `wedding.envelopeLottie` (a `.lottie`/`.json`
+ * URL or /public path) to a canvas; the first tap plays it, a second tap opens the
+ * full invitation. Falls back to letting the tap reveal if the file can't load, and
+ * honours prefers-reduced-motion by jumping to the last frame. Swap-in for the CSS
+ * envelope — the reveal, RSVP, and analytics are untouched.
  */
 export function EnvelopeLottie({ onOpenInvitation }: Props) {
   const reduceMotion = useReducedMotion() ?? false;
-  const lottieRef = useRef<LottieRefCurrentProps>(null);
-  const [data, setData] = useState<object | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const dotRef = useRef<DotLottie | null>(null);
   const [stage, setStage] = useState<Stage>("closed");
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    let active = true;
-    fetch(wedding.envelopeLottie)
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("failed"))))
-      .then((json) => active && setData(json))
-      .catch(() => active && setStage("ready")); // let the tap still reveal
-    return () => {
-      active = false;
-    };
-  }, []);
+    const canvas = canvasRef.current;
+    if (!canvas || !wedding.envelopeLottie) return;
 
-  function handleOpen() {
+    const dot = new DotLottie({
+      canvas,
+      src: wedding.envelopeLottie,
+      autoplay: false,
+      loop: false,
+    });
+    dotRef.current = dot;
+
+    const handleLoad = () => {
+      setLoaded(true);
+      if (reduceMotion) {
+        dot.setFrame(Math.max(0, dot.totalFrames - 1));
+        setStage("ready");
+      }
+    };
+    dot.addEventListener("load", handleLoad);
+    dot.addEventListener("complete", () => setStage("ready"));
+    dot.addEventListener("loadError", () => setStage("ready"));
+
+    const resize = new ResizeObserver(() => dot.resize());
+    resize.observe(canvas);
+
+    return () => {
+      resize.disconnect();
+      dot.destroy();
+      dotRef.current = null;
+    };
+  }, [reduceMotion]);
+
+  function handleTap() {
+    if (stage === "ready") {
+      onOpenInvitation?.();
+      return;
+    }
     if (stage !== "closed") return;
-    if (reduceMotion || !data) {
+    if (reduceMotion || !dotRef.current) {
       setStage("ready");
       return;
     }
     setStage("opening");
-    lottieRef.current?.setSpeed(0.9);
-    lottieRef.current?.play();
+    dotRef.current.setSpeed(0.9);
+    dotRef.current.play();
   }
 
   return (
@@ -56,29 +83,14 @@ export function EnvelopeLottie({ onOpenInvitation }: Props) {
       exit={{ opacity: 0 }}
       transition={{ duration: reduceMotion ? 0.2 : 0.4, ease: EASE_OUT }}
     >
-      <div className="relative w-[min(30rem,92vw)]">
-        {data ? (
-          <Lottie
-            lottieRef={lottieRef}
-            animationData={data}
-            autoplay={false}
-            loop={false}
-            onComplete={() => setStage("ready")}
-            onDOMLoaded={() => {
-              if (reduceMotion) {
-                const frames = lottieRef.current?.getDuration(true) ?? 1;
-                lottieRef.current?.goToAndStop(Math.max(0, frames - 1), true);
-                setStage("ready");
-              }
-            }}
-          />
-        ) : (
-          <div className="aspect-[10/7] w-full animate-pulse rounded-xl bg-surface/60" />
-        )}
-
+      <div className="relative aspect-[10/7] w-[min(30rem,92vw)]">
+        <canvas ref={canvasRef} className="h-full w-full" />
+        {!loaded ? (
+          <div className="absolute inset-0 animate-pulse rounded-xl bg-surface/60" />
+        ) : null}
         <button
           type="button"
-          onClick={stage === "ready" ? onOpenInvitation : handleOpen}
+          onClick={handleTap}
           disabled={stage === "opening"}
           aria-label={
             stage === "ready"
