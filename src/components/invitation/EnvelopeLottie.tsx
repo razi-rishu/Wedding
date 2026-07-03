@@ -6,6 +6,11 @@ import { motion, useReducedMotion } from "motion/react";
 import { EASE_OUT } from "@/components/motion/easing";
 import { wedding } from "@/config/wedding";
 
+// Load the WASM renderer from the CDN, pinned to the installed version.
+DotLottie.setWasmUrl(
+  "https://cdn.jsdelivr.net/npm/@lottiefiles/dotlottie-web@0.75.0/dist/dotlottie-player.wasm",
+);
+
 type Props = {
   /** Called when the guest taps the opened envelope to reveal the invitation. */
   onOpenInvitation?: () => void;
@@ -83,7 +88,7 @@ export function EnvelopeLottie({ onOpenInvitation }: Props) {
       exit={{ opacity: 0 }}
       transition={{ duration: reduceMotion ? 0.2 : 0.4, ease: EASE_OUT }}
     >
-      <div className="relative aspect-[10/7] w-[min(30rem,92vw)]">
+      <div className="relative aspect-square w-[min(26rem,86vw)]">
         <canvas ref={canvasRef} className="h-full w-full" />
         {!loaded ? (
           <div className="absolute inset-0 animate-pulse rounded-xl bg-surface/60" />

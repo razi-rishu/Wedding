@@ -20,5 +20,5 @@ export const wedding = {
   rsvpEndpoint:
     "https://script.google.com/macros/s/AKfycbyh-0GbkXWXqqMgJ62W29XH-k-WwYCJHyEBsHGlcNEKUVt8QSzlFMltOLoNdpPnx7dvjA/exec",
   /** URL or /public path to an envelope Lottie JSON. Empty = the built-in CSS envelope. */
-  envelopeLottie: "",
+  envelopeLottie: "/envelope.json",
 } as const;
