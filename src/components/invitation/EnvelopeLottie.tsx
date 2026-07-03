@@ -30,10 +30,13 @@ export function EnvelopeLottie({ onOpenInvitation }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const dotRef = useRef<DotLottie | null>(null);
   const onOpenRef = useRef(onOpenInvitation);
-  onOpenRef.current = onOpenInvitation;
   const revealedRef = useRef(false);
   const [opened, setOpened] = useState(false);
   const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    onOpenRef.current = onOpenInvitation;
+  }, [onOpenInvitation]);
 
   const reveal = useCallback((delay: number) => {
     if (revealedRef.current) return;
