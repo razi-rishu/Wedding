@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { DotLottie } from "@lottiefiles/dotlottie-web";
-import { motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { EASE_OUT } from "@/components/motion/easing";
 import { wedding } from "@/config/wedding";
 
@@ -10,6 +10,10 @@ import { wedding } from "@/config/wedding";
 DotLottie.setWasmUrl(
   "https://cdn.jsdelivr.net/npm/@lottiefiles/dotlottie-web@0.75.0/dist/dotlottie-player.wasm",
 );
+
+// The animation loops open→closed; freeze it here so it stays open with the
+// letter out, and overlay the invitation message on that letter.
+const OPEN_FRAME = 90;
 
 type Props = {
   /** Called when the guest taps the opened envelope to reveal the invitation. */
@@ -19,16 +23,16 @@ type Props = {
 type Stage = "closed" | "opening" | "ready";
 
 /**
- * dotLottie-driven envelope. Renders `wedding.envelopeLottie` (a `.lottie`/`.json`
- * URL or /public path) to a canvas; the first tap plays it, a second tap opens the
- * full invitation. Falls back to letting the tap reveal if the file can't load, and
- * honours prefers-reduced-motion by jumping to the last frame. Swap-in for the CSS
- * envelope — the reveal, RSVP, and analytics are untouched.
+ * dotLottie-driven envelope. Tapping plays the open animation and freezes it with
+ * the letter out; the teaser message fades onto the letter, and a second tap opens
+ * the full invitation. Reduced-motion jumps to the open frame; a load failure still
+ * lets the tap reveal. Reveal, RSVP, and analytics are untouched.
  */
 export function EnvelopeLottie({ onOpenInvitation }: Props) {
   const reduceMotion = useReducedMotion() ?? false;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const dotRef = useRef<DotLottie | null>(null);
+  const readyRef = useRef(false);
   const [stage, setStage] = useState<Stage>("closed");
   const [loaded, setLoaded] = useState(false);
 
@@ -44,15 +48,24 @@ export function EnvelopeLottie({ onOpenInvitation }: Props) {
     });
     dotRef.current = dot;
 
-    const handleLoad = () => {
+    const settleOpen = () => {
+      if (readyRef.current) return;
+      readyRef.current = true;
+      dot.pause();
+      setStage("ready");
+    };
+
+    dot.addEventListener("load", () => {
       setLoaded(true);
       if (reduceMotion) {
-        dot.setFrame(Math.max(0, dot.totalFrames - 1));
-        setStage("ready");
+        dot.setFrame(OPEN_FRAME);
+        settleOpen();
       }
-    };
-    dot.addEventListener("load", handleLoad);
-    dot.addEventListener("complete", () => setStage("ready"));
+    });
+    dot.addEventListener("frame", () => {
+      if (dot.currentFrame >= OPEN_FRAME) settleOpen();
+    });
+    dot.addEventListener("complete", settleOpen);
     dot.addEventListener("loadError", () => setStage("ready"));
 
     const resize = new ResizeObserver(() => dot.resize());
@@ -93,6 +106,31 @@ export function EnvelopeLottie({ onOpenInvitation }: Props) {
         {!loaded ? (
           <div className="absolute inset-0 animate-pulse rounded-xl bg-surface/60" />
         ) : null}
+
+        <AnimatePresence>
+          {stage === "ready" ? (
+            <motion.div
+              key="msg"
+              className="pointer-events-none absolute inset-x-0 top-[28%] flex flex-col items-center px-12 text-center"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, ease: EASE_OUT, delay: 0.15 }}
+            >
+              <p className="font-serif text-base text-[#8a6a2c] sm:text-lg">
+                You are cordially invited
+              </p>
+              <span className="my-2 h-px w-12 bg-gold/60" aria-hidden="true" />
+              <p className="max-w-[14rem] text-[0.72rem] leading-snug text-ink/80 sm:text-sm">
+                Together with our families, we invite you to celebrate our
+                wedding ceremony.
+              </p>
+              <span className="mt-3 text-[0.6rem] font-medium tracking-[0.2em] text-[#8a6a2c] uppercase sm:text-xs">
+                Tap to open
+              </span>
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
+
         <button
           type="button"
           onClick={handleTap}
@@ -106,7 +144,7 @@ export function EnvelopeLottie({ onOpenInvitation }: Props) {
         />
       </div>
 
-      <p className="mt-8 text-sm tracking-wide text-muted">
+      <p className="mt-6 text-sm tracking-wide text-muted">
         {stage === "ready" ? "Tap to open the invitation" : "Tap the envelope"}
       </p>
     </motion.div>
